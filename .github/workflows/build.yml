@@ -17,7 +17,7 @@ jobs:
           - name: winxp-x86
             toolset: v141
             cl: /Zc:threadSafeInit-
-            link: /SUBSYSTEM:WINDOWS,5.01 D:\yy\objs\x86\YY_Thunks_for_WinXP.obj
+            link: /SUBSYSTEM:WINDOWS,5.01 /OPT:REF /OPT:ICF D:\yy\objs\x86\YY_Thunks_for_WinXP.obj
           - name: modern-x86
             toolset: v143
             cl: ''
