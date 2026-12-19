@@ -44,8 +44,11 @@ jobs:
           CL: ${{ matrix.cl }}
           LINK: ${{ matrix.link }}
         run: |
+          # v141 needs an explicit Windows SDK version: pick the newest installed one
+          $sdk = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Include" -Directory | Where-Object Name -like '10.*' | Sort-Object { [version]$_.Name } | Select-Object -Last 1).Name
+          "Windows SDK: $sdk"
           foreach ($proj in 'SecuROMLoader.vcxproj','paul\paul.vcxproj') {
-            msbuild $proj /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=${{ matrix.toolset }} /p:WindowsTargetPlatformVersion=10.0 /p:OutDir="$pwd\out\" /p:IntDir="$pwd\obj\$(Split-Path $proj -LeafBase)\"
+            msbuild $proj /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=${{ matrix.toolset }} /p:WindowsTargetPlatformVersion=$sdk /p:OutDir="$pwd\out\" /p:IntDir="$pwd\obj\$(Split-Path $proj -LeafBase)\"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           Get-ChildItem out
