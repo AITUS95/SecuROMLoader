@@ -16,8 +16,8 @@ jobs:
           # used because the 7.1A SDK lacks headers this project needs.
           - name: winxp-x86
             toolset: v141
-            cl: /Zc:threadSafeInit- /D_USING_V110_SDK71_
-            link: /SUBSYSTEM:WINDOWS,5.01
+            cl: /Zc:threadSafeInit-
+            link: /SUBSYSTEM:WINDOWS,5.01 D:\yy\objs\x86\YY_Thunks_for_WinXP.obj
           - name: modern-x86
             toolset: v143
             cl: ''
@@ -35,6 +35,16 @@ jobs:
             '--add','Microsoft.VisualStudio.Component.VC.v141.x86.x64',
             '--quiet','--norestart','--nocache') -Wait -PassThru
           "vs_installer exit code: $($p.ExitCode)"
+
+      # YY-Thunks supplies fallbacks for Vista+ APIs (FlsAlloc, InitializeCriticalSectionEx,
+      # SetProcessDPIAware, ...) that the current CRT and code import, so the DLLs load on XP.
+      - name: Fetch YY-Thunks
+        if: matrix.toolset == 'v141'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Chuyu-Team/YY-Thunks/releases/download/v1.2.3/YY-Thunks-Objs.zip -OutFile yy.zip
+          if ((Get-FileHash yy.zip -Algorithm SHA256).Hash -ne '4DC68EC8784E0AFED7284E4393AEC672873608161C3A5AE52FAF618875D95B81') { throw 'YY-Thunks hash mismatch' }
+          Expand-Archive yy.zip -DestinationPath D:\yy
 
       - uses: microsoft/setup-msbuild@v2
 
