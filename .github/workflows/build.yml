@@ -12,22 +12,27 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # v141 (VS2017) static CRT still supports XP; Windows 10 SDK headers are
+          # used because the 7.1A SDK lacks headers this project needs.
           - name: winxp-x86
-            toolset: v141_xp
+            toolset: v141
+            cl: /Zc:threadSafeInit- /D_USING_V110_SDK71_
+            link: /SUBSYSTEM:WINDOWS,5.01
           - name: modern-x86
             toolset: v143
+            cl: ''
+            link: ''
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install v141_xp toolset
-        if: matrix.toolset == 'v141_xp'
+      - name: Install v141 toolset
+        if: matrix.toolset == 'v141'
         shell: pwsh
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $p = Start-Process -FilePath "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe" -ArgumentList @(
             'modify','--installPath',"`"$vs`"",
             '--add','Microsoft.VisualStudio.Component.VC.v141.x86.x64',
-            '--add','Microsoft.VisualStudio.Component.WinXP',
             '--quiet','--norestart','--nocache') -Wait -PassThru
           "vs_installer exit code: $($p.ExitCode)"
 
@@ -35,9 +40,12 @@ jobs:
 
       - name: Build
         shell: pwsh
+        env:
+          CL: ${{ matrix.cl }}
+          LINK: ${{ matrix.link }}
         run: |
           foreach ($proj in 'SecuROMLoader.vcxproj','paul\paul.vcxproj') {
-            msbuild $proj /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=${{ matrix.toolset }} /p:OutDir="$pwd\out\" /p:IntDir="$pwd\obj\$(Split-Path $proj -LeafBase)\"
+            msbuild $proj /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=${{ matrix.toolset }} /p:WindowsTargetPlatformVersion=10.0 /p:OutDir="$pwd\out\" /p:IntDir="$pwd\obj\$(Split-Path $proj -LeafBase)\"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           Get-ChildItem out
