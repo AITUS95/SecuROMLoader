@@ -488,7 +488,8 @@ void SecuROMLoader(HMODULE hModule)
 	if (hKernelBase)
 		pCreateFileA_KBase = GetProcAddress(hKernelBase, "CreateFileA");
 
-	if (pCreateFileA_K32 != pCreateFileA_KBase)
+	// kernelbase.dll only exists on Windows 7+. On XP/Vista it is absent, so only hook kernel32.
+	if (pCreateFileA_KBase && pCreateFileA_K32 != pCreateFileA_KBase)
 	{
 		if (MH_CreateHook(pCreateFileA_K32, CreateFileA_Hook, (LPVOID*)&CreateFileA_Orig) != MH_OK)
 		{
